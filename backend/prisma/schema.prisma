@@ -1,0 +1,77 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "./generated/postgres"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  SELLER
+}
+
+model User {
+  id        String   @id @unique @default(uuid()) @db.Uuid
+  name      String
+  email     String   @unique
+  nickname  String   @unique
+  password  String
+  userRole  UserRole @default(CUSTOMER) @map("user_role")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  orders    Order[]
+  products  Product[]
+
+  @@map("users")
+}
+
+model Product {
+  id          String      @id @default(uuid()) @db.Uuid
+  userId      String      @map("user_id") @db.Uuid
+  owner       String
+  name        String
+  description String?
+  slug        String      @unique
+  featured    Boolean     @default(false)
+  price       Float
+  stock       Int         @default(1)
+  sales       Int         @default(0)
+  views       Int         @default(0)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  seller      User        @relation(fields: [userId], references: [id])
+  items       OrderItem[]
+
+  @@map("products")
+}
+
+model Order {
+  id        String      @id @default(uuid()) @db.Uuid
+  userId    String      @map("user_id") @db.Uuid
+  status    String      @default("pending")
+  total     Float       @default(0)
+  createdAt DateTime    @default(now()) @map("created_at")
+  updatedAt DateTime    @updatedAt @map("updated_at")
+
+  customer  User        @relation(fields: [userId], references: [id])
+  items     OrderItem[]
+
+  @@map("orders")
+}
+
+model OrderItem {
+  id        String   @id @default(uuid()) @db.Uuid
+  orderId   String   @map("order_id") @db.Uuid
+  productId String   @map("product_id") @db.Uuid
+  quantity  Int      @default(1)
+  unitPrice Float    @map("unit_price")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  order     Order    @relation(fields: [orderId], references: [id])
+  product   Product  @relation(fields: [productId], references: [id])
+
+  @@map("order_items")
+}
